@@ -97,7 +97,7 @@ Add the plugin repository to Jellyfin:
 4. **URL:** `https://raw.githubusercontent.com/ahmedkassemtawfik/Jellyfin-Xtream-Library-Fast/main/manifest.json`
 5. Click **Save**
 
-Then install "Xtream Library (Fast Sync)" from the plugin catalog (under General category) and restart Jellyfin.
+Then install "Xtream Library" from the plugin catalog (under General category) and restart Jellyfin.
 If the original plugin's repository is in the list, remove it: both use the same plugin id, so a newer original
 would replace this version.
 
