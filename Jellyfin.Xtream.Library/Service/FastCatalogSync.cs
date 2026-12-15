@@ -75,7 +75,14 @@ internal sealed class FastCatalogSync(IXtreamClient client, SyncProgress progres
                 throw new InvalidOperationException($"Fast sync needs an empty library path, but '{provider.LibraryPath}' already holds movies or series from the classic sync. Choose a new library path, or delete the existing movies and series in the plugin settings first.");
             }
 
-            state = new FastSyncState { LastFullCheckUtc = DateTime.UtcNow };
+            state = new FastSyncState { LastFullCheckUtc = DateTime.UtcNow, InfoVersion = FastSyncState.CurrentInfoVersion };
+            state.Save(provider.LibraryPath);
+        }
+
+        if (state.InfoVersion < FastSyncState.CurrentInfoVersion)
+        {
+            ImageLoader.ConvertInfoFiles(provider.LibraryPath, cancellationToken);
+            state.InfoVersion = FastSyncState.CurrentInfoVersion;
             state.Save(provider.LibraryPath);
         }
 
@@ -615,7 +622,8 @@ internal sealed class FastCatalogSync(IXtreamClient client, SyncProgress progres
                                 StrmSyncService.ExtractYear(movie.Name),
                                 ct,
                                 dateAdded: AddedDateParser.Parse(movie.Added),
-                                posterUrl: movie.StreamIcon).ConfigureAwait(false);
+                                posterUrl: movie.StreamIcon,
+                                imagesOnDemand: true).ConfigureAwait(false);
                         }
 
                         bool moved = old != null && !ReferenceEquals(old, entry);
@@ -814,7 +822,8 @@ internal sealed class FastCatalogSync(IXtreamClient client, SyncProgress progres
                                 cast: series.Cast,
                                 rating: series.Rating,
                                 posterUrl: series.Cover,
-                                backdropUrl: series.BackdropPaths.FirstOrDefault()).ConfigureAwait(false);
+                                backdropUrl: series.BackdropPaths.FirstOrDefault(),
+                                imagesOnDemand: true).ConfigureAwait(false);
                         }
 
                         lock (_stateLock)

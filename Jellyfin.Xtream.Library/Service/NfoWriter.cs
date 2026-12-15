@@ -49,8 +49,9 @@ public static class NfoWriter
     /// <param name="premiered">Optional release date in yyyy-MM-dd format. Ignored if not in that format.</param>
     /// <param name="youtubeTrailerId">Optional YouTube video id for the trailer.</param>
     /// <param name="dateAdded">Optional date the content was added on the provider's catalog.</param>
-    /// <param name="posterUrl">Optional remote URL to the poster/cover image. Referenced directly, never downloaded.</param>
-    /// <param name="backdropUrl">Optional remote URL to the backdrop/fanart image. Referenced directly, never downloaded.</param>
+    /// <param name="posterUrl">Optional remote URL to the poster/cover image. Jellyfin downloads it during the library scan.</param>
+    /// <param name="backdropUrl">Optional remote URL to the backdrop/fanart image. Jellyfin downloads it during the library scan.</param>
+    /// <param name="imagesOnDemand">Whether to note the images for <see cref="ImageLoader"/> instead of Jellyfin, which downloads them during the library scan.</param>
     /// <returns>True if NFO was written, false if no data was available.</returns>
     public static async Task<bool> WriteMovieNfoAsync(
         string nfoPath,
@@ -71,7 +72,8 @@ public static class NfoWriter
         string? youtubeTrailerId = null,
         DateTime? dateAdded = null,
         string? posterUrl = null,
-        string? backdropUrl = null)
+        string? backdropUrl = null,
+        bool imagesOnDemand = false)
     {
         bool hasMedia = HasUsableData(video, audio);
         bool hasExtendedMetadata = HasUsableExtendedMetadata(plot, genre, director, cast, country, rating, premiered, youtubeTrailerId, dateAdded) ||
@@ -100,8 +102,7 @@ public static class NfoWriter
         AppendCountry(sb, country);
         AppendDirector(sb, director);
         AppendCast(sb, cast);
-        AppendThumb(sb, posterUrl);
-        AppendFanart(sb, backdropUrl);
+        AppendImages(sb, posterUrl, backdropUrl, imagesOnDemand);
         AppendTrailer(sb, youtubeTrailerId);
 
         if (tmdbId.HasValue)
@@ -135,8 +136,9 @@ public static class NfoWriter
     /// <param name="director">Optional director name.</param>
     /// <param name="cast">Optional comma-separated cast list.</param>
     /// <param name="rating">Optional rating (0-10 scale).</param>
-    /// <param name="posterUrl">Optional remote URL to the poster/cover image. Referenced directly, never downloaded.</param>
-    /// <param name="backdropUrl">Optional remote URL to the backdrop/fanart image. Referenced directly, never downloaded.</param>
+    /// <param name="posterUrl">Optional remote URL to the poster/cover image. Jellyfin downloads it during the library scan.</param>
+    /// <param name="backdropUrl">Optional remote URL to the backdrop/fanart image. Jellyfin downloads it during the library scan.</param>
+    /// <param name="imagesOnDemand">Whether to note the images for <see cref="ImageLoader"/> instead of Jellyfin, which downloads them during the library scan.</param>
     /// <returns>True if NFO was written, false if no provider IDs or other usable metadata were available.</returns>
     public static async Task<bool> WriteShowNfoAsync(
         string nfoPath,
@@ -150,7 +152,8 @@ public static class NfoWriter
         string? cast = null,
         decimal? rating = null,
         string? posterUrl = null,
-        string? backdropUrl = null)
+        string? backdropUrl = null,
+        bool imagesOnDemand = false)
     {
         bool hasExtendedMetadata = HasUsableExtendedMetadata(plot, genre, director, cast, null, null, null, null, null) ||
             IsUsableRating(rating) || !string.IsNullOrWhiteSpace(posterUrl) || !string.IsNullOrWhiteSpace(backdropUrl);
@@ -170,8 +173,7 @@ public static class NfoWriter
         AppendGenres(sb, genre);
         AppendDirector(sb, director);
         AppendCast(sb, cast);
-        AppendThumb(sb, posterUrl);
-        AppendFanart(sb, backdropUrl);
+        AppendImages(sb, posterUrl, backdropUrl, imagesOnDemand);
 
         // TVDb is the primary identifier for series; TMDb is secondary
         if (tvdbId.HasValue)
@@ -205,8 +207,9 @@ public static class NfoWriter
     /// <param name="premiered">Optional air date in yyyy-MM-dd format. Ignored if not in that format.</param>
     /// <param name="rating">Optional rating (0-10 scale).</param>
     /// <param name="dateAdded">Optional date the episode was added on the provider's catalog.</param>
-    /// <param name="thumbUrl">Optional remote URL to the episode screenshot. Referenced directly, never downloaded.</param>
+    /// <param name="thumbUrl">Optional remote URL to the episode screenshot. Jellyfin downloads it during the library scan.</param>
     /// <param name="title">Optional episode title.</param>
+    /// <param name="imagesOnDemand">Whether to note the images for <see cref="ImageLoader"/> instead of Jellyfin, which downloads them during the library scan.</param>
     /// <returns>True if NFO was written, false if no media info or other usable metadata was available.</returns>
     public static async Task<bool> WriteEpisodeNfoAsync(
         string nfoPath,
@@ -219,7 +222,8 @@ public static class NfoWriter
         decimal? rating = null,
         DateTime? dateAdded = null,
         string? thumbUrl = null,
-        string? title = null)
+        string? title = null,
+        bool imagesOnDemand = false)
     {
         bool hasExtendedMetadata = !string.IsNullOrWhiteSpace(title) || HasUsableExtendedMetadata(plot, null, null, null, null, null, premiered, null, dateAdded) ||
             IsUsableRating(rating) || !string.IsNullOrWhiteSpace(thumbUrl);
@@ -240,7 +244,7 @@ public static class NfoWriter
         AppendPlot(sb, plot);
         AppendRating(sb, rating);
         AppendPremiered(sb, premiered);
-        AppendThumb(sb, thumbUrl);
+        AppendImages(sb, thumbUrl, null, imagesOnDemand);
         AppendDateAdded(sb, dateAdded);
 
         if (HasUsableData(video, audio))
@@ -371,6 +375,26 @@ public static class NfoWriter
         => !string.IsNullOrWhiteSpace(url)
             && Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    private static void AppendImages(StringBuilder sb, string? posterUrl, string? backdropUrl, bool onDemand)
+    {
+        if (!onDemand)
+        {
+            AppendThumb(sb, posterUrl);
+            AppendFanart(sb, backdropUrl);
+            return;
+        }
+
+        if (IsWebImageUrl(posterUrl))
+        {
+            sb.Append("  ").AppendLine(ImageLoader.PosterElement(EscapeXml(posterUrl)));
+        }
+
+        if (IsWebImageUrl(backdropUrl))
+        {
+            sb.Append("  ").AppendLine(ImageLoader.BackdropElement(EscapeXml(backdropUrl)));
+        }
+    }
 
     private static void AppendThumb(StringBuilder sb, string? posterUrl)
     {

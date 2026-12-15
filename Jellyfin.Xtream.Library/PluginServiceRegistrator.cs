@@ -43,6 +43,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SnapshotService>();
         serviceCollection.AddSingleton<StrmSyncService>();
         serviceCollection.AddSingleton<SeriesEpisodeLoader>();
+        serviceCollection.AddSingleton<ImageLoader>();
         serviceCollection.AddSingleton<OpenSeriesFilter>();
         serviceCollection.Configure<MvcOptions>(options => options.Filters.AddService<OpenSeriesFilter>());
         serviceCollection.AddSingleton<LiveTvService>();

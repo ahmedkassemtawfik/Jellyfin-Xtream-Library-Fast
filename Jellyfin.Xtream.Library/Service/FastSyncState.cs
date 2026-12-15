@@ -35,9 +35,20 @@ internal sealed class FastSyncState
     internal const string FileName = ".xtream-fast-sync.json";
 
     /// <summary>
+    /// The format of the info files written now.
+    /// </summary>
+    internal const int CurrentInfoVersion = 2;
+
+    /// <summary>
     /// Gets or sets a hash of the address and login the STRM files were written with.
     /// </summary>
     public string LoginHash { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the format of the info files. Below <see cref="CurrentInfoVersion"/> they still
+    /// name their images in a way that makes Jellyfin download them all during the scan.
+    /// </summary>
+    public int InfoVersion { get; set; }
 
     /// <summary>
     /// Gets or sets when every published file was last checked on disk.

@@ -25,8 +25,11 @@ using Jellyfin.Xtream.Library.Api;
 using Jellyfin.Xtream.Library.Client;
 using Jellyfin.Xtream.Library.Client.Models;
 using Jellyfin.Xtream.Library.Service;
+using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Querying;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -371,6 +374,33 @@ public class FastCatalogSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task Posters_are_noted_for_later_and_older_info_files_converted_in_place()
+    {
+        _movies[1].Add(Movie(10, "Film"));
+        await SyncAsync();
+        string info = At("Movies", "EN - Action", "Film", "Film.nfo");
+        var movie = new Movie { Path = At("Movies", "EN - Action", "Film", "Film.strm") };
+        File.ReadAllText(info).Should().NotContain("<thumb", "Jellyfin would download it during the scan");
+        ImageLoader.FindUrl(movie, ImageType.Primary).Should().Be("http://img/10.jpg");
+        ImageLoader.FindUrl(movie, ImageType.Backdrop).Should().BeNull();
+
+        // As version 2.0.39.1 left it.
+        File.WriteAllText(info, "<movie>\n  <thumb aspect=\"poster\">http://img/a?x=1&amp;y=2</thumb>\n  <fanart>\n    <thumb>http://img/b.jpg</thumb>\n  </fanart>\n</movie>");
+        File.SetLastWriteTimeUtc(info, Modified);
+        var state = FastSyncState.Load(_library)!;
+        state.InfoVersion = 0;
+        state.Save(_library);
+
+        await SyncAsync();
+
+        File.ReadAllText(info).Should().NotContain("<thumb").And.NotContain("<fanart");
+        ImageLoader.FindUrl(movie, ImageType.Primary).Should().Be("http://img/a?x=1&y=2");
+        ImageLoader.FindUrl(movie, ImageType.Backdrop).Should().Be("http://img/b.jpg");
+        File.GetLastWriteTimeUtc(info).Should().Be(Modified, "Jellyfin would read every title again");
+        FastSyncState.Load(_library)!.InfoVersion.Should().Be(FastSyncState.CurrentInfoVersion);
+    }
+
+    [Fact]
     public async Task Only_a_series_nobody_opened_loses_its_watched_tick()
     {
         _series[5].Add(Show(20, "Opened"));
@@ -387,7 +417,8 @@ public class FastCatalogSyncTests : IDisposable
 
         var page = new QueryResult<BaseItemDto>([Item("Opened"), Item("Unopened")]);
 
-        new OpenSeriesFilter(library.Object, null!).UntickUnopened(page);
+        using var images = new ImageLoader(Mock.Of<IProviderManager>(), NullLogger<ImageLoader>.Instance);
+        new OpenSeriesFilter(library.Object, null!, images).Complete(page);
 
         page.Items.Select(i => i.UserData!.Played).Should().Equal(true, false);
     }

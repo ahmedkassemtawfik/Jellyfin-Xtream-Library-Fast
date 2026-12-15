@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "2.0.39.2",
+        "changelog": "Much faster library scans: posters load when they are shown instead of during the scan. After updating, run the plugin sync once before scanning again, and untick the metadata downloaders and image fetchers in your library settings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/ahmedkassemtawfik/Jellyfin-Xtream-Library-Fast/releases/download/v2.0.39.2/xtream-library-fast-sync-2.0.39.2.zip",
+        "checksum": "dc746fae74ae48f128c04e46e4a4255f",
+        "timestamp": "2026-12-15T14:12:08Z"
+      },
+      {
         "version": "2.0.39.1",
         "changelog": "Adds fast sync: one folder per category, and episodes load when a series is opened. Use a new, empty library path.",
         "targetAbi": "12.0.0.0",

@@ -174,6 +174,8 @@ What is different from the classic sync:
 - Titles come from the provider's lists. Metadata ID lookup, artwork download, media info, TMDB grouping,
   language labels and Dispatcharr mode are not used. Jellyfin can still fetch metadata itself if the
   library's metadata downloaders are on, which makes its scan much longer.
+- Posters load when they are first shown, not during the library scan. For a fast scan, also untick everything
+  under **Metadata downloaders** and **Image fetchers** in the library settings.
 - To go back to the classic sync, untick it and choose another library path.
 
 ### Movie Versions and Language Labels (Optional)

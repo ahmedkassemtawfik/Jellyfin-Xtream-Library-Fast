@@ -135,7 +135,8 @@ internal static partial class SeriesEpisodeFiles
                     rating: episode.Info?.Rating,
                     dateAdded: episode.Added,
                     thumbUrl: episode.Info?.MovieImage,
-                    title: EpisodeTitle(fileName, episode.EpisodeNum)).ConfigureAwait(false);
+                    title: EpisodeTitle(fileName, episode.EpisodeNum),
+                    imagesOnDemand: true).ConfigureAwait(false);
             }
         }
 

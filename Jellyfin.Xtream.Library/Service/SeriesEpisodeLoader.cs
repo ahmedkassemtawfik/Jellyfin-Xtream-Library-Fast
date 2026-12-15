@@ -86,18 +86,18 @@ public sealed class SeriesEpisodeLoader(
     public void Dispose() => _slots.Dispose();
 
     /// <summary>
-    /// Finds the fast sync provider whose library holds a folder.
+    /// Finds the fast sync provider whose library holds a path.
     /// </summary>
-    /// <param name="folder">The series folder.</param>
+    /// <param name="itemPath">The path of a series, episode or movie.</param>
     /// <returns>The provider, or null.</returns>
-    internal static ProviderConfig? FindProvider(string folder)
+    internal static ProviderConfig? FindProvider(string itemPath)
     {
-        string path = Path.GetFullPath(folder);
+        string path = Path.GetFullPath(itemPath);
         return Plugin.Instance.Configuration.Providers.FirstOrDefault(p =>
             p.IsEnabled
             && p.FastSync
             && p.EffectiveLibraryPath.Length > 0
-            && path.StartsWith(Path.GetFullPath(Path.Combine(p.EffectiveLibraryPath, "Series")) + Path.DirectorySeparatorChar, StrmSyncService.PathClaimComparison));
+            && path.StartsWith(Path.GetFullPath(p.EffectiveLibraryPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StrmSyncService.PathClaimComparison));
     }
 
     // Jellyfin names a new episode after its file, and the refresh above only fills in what is

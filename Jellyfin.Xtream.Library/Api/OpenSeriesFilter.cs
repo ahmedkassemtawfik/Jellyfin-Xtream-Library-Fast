@@ -18,9 +18,11 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Xtream.Library.Service;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Querying;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -32,11 +34,12 @@ namespace Jellyfin.Xtream.Library.Api;
 /// Holds back Jellyfin's answer to "which seasons or episodes does this series have" until the
 /// episodes of a series published by fast sync were fetched. Only requests for one named series
 /// count, so browsing and searching never start a load. It also keeps a series nobody opened from
-/// showing as watched.
+/// showing as watched, and fetches posters when an app asks for them.
 /// </summary>
 /// <param name="libraryManager">The library manager.</param>
 /// <param name="loader">The episode loader.</param>
-public sealed class OpenSeriesFilter(ILibraryManager libraryManager, SeriesEpisodeLoader loader) : IAsyncActionFilter
+/// <param name="images">The image loader.</param>
+public sealed class OpenSeriesFilter(ILibraryManager libraryManager, SeriesEpisodeLoader loader, ImageLoader images) : IAsyncActionFilter
 {
     // Apps give up on a request after a while. The load goes on, so opening the series again
     // shows the episodes.
@@ -48,7 +51,20 @@ public sealed class OpenSeriesFilter(ILibraryManager libraryManager, SeriesEpiso
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
 
-        if (SeriesArgument(context.RouteData.Values["action"] as string) is string argument
+        string? action = context.RouteData.Values["action"] as string;
+        if (action is "GetItemImage" or "GetItemImageByIndex" or "GetItemImage2"
+            && HttpMethods.IsGet(context.HttpContext.Request.Method)
+            && context.ActionArguments.TryGetValue("itemId", out var itemId)
+            && itemId is Guid imageOwner
+            && context.ActionArguments.TryGetValue("imageType", out var type)
+            && type is ImageType imageType
+            && libraryManager.GetItemById(imageOwner) is BaseItem owner
+            && images.LoadIfMissing(owner, imageType) is Task download)
+        {
+            await Task.WhenAny(download, Task.Delay(MaxWait, context.HttpContext.RequestAborted)).ConfigureAwait(false);
+        }
+
+        if (SeriesArgument(action) is string argument
             && HttpMethods.IsGet(context.HttpContext.Request.Method)
             && context.HttpContext.User.Identity?.IsAuthenticated == true
             && context.ActionArguments.TryGetValue(argument, out var value)
@@ -63,16 +79,17 @@ public sealed class OpenSeriesFilter(ILibraryManager libraryManager, SeriesEpiso
         var executed = await next().ConfigureAwait(false);
         if (executed.Result is ObjectResult result)
         {
-            UntickUnopened(result.Value);
+            Complete(result.Value);
         }
     }
 
     /// <summary>
-    /// Takes the watched tick off series nobody opened yet. Jellyfin counts a series without
-    /// episodes as watched.
+    /// Takes the watched tick off series nobody opened yet, as Jellyfin counts a series without
+    /// episodes as watched, and announces posters that were not fetched yet, as apps only ask for
+    /// an image the answer mentions.
     /// </summary>
     /// <param name="answer">What Jellyfin is about to send.</param>
-    internal void UntickUnopened(object? answer)
+    internal void Complete(object? answer)
     {
         IEnumerable<BaseItemDto> items = answer switch
         {
@@ -84,9 +101,14 @@ public sealed class OpenSeriesFilter(ILibraryManager libraryManager, SeriesEpiso
 
         foreach (var item in items)
         {
-            if (item is { Type: BaseItemKind.Series, UserData: { Played: true } userData }
-                && libraryManager.GetItemById(item.Id) is Series { Path.Length: > 0 } series
-                && PendingSeries.IsUnopened(series.Path))
+            if (item?.Type is not (BaseItemKind.Movie or BaseItemKind.Series or BaseItemKind.Episode)
+                || libraryManager.GetItemById(item.Id) is not { Path.Length: > 0 } entity)
+            {
+                continue;
+            }
+
+            images.Announce(item, entity);
+            if (item is { Type: BaseItemKind.Series, UserData: { Played: true } userData } && PendingSeries.IsUnopened(entity.Path))
             {
                 userData.Played = false;
                 userData.PlayedPercentage = null;
