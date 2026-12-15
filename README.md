@@ -160,9 +160,9 @@ Fast sync makes one request per category and none per title.
    written to, or on one shared with another provider.
 2. Tick **Fast sync**. Leave **One folder per provider category** on and **Folder Mode** on "Single Folder".
 3. Pick a few categories first, save and run the sync.
-4. Add the category folders you want (e.g. `Movies/Action`, `Series/Drama`) as Jellyfin libraries. One
-   library can hold several of them. Do not add the `Series` folder itself: Jellyfin takes every folder
-   directly inside a Shows library for a series, so it would show the categories as series.
+4. Add the whole `Movies` and `Series` folders as Jellyfin libraries, or the category folders you want
+   (e.g. `Movies/Action`, `Series/Drama`). One library can hold several of them. Do not add the same
+   category both ways.
 
 What is different from the classic sync:
 

@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "2.0.39.3",
+        "changelog": "The whole Series folder now works as a Shows library: category folders are no longer listed as series. After updating, scan your libraries; wrong entries are replaced by the real series.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/ahmedkassemtawfik/Jellyfin-Xtream-Library-Fast/releases/download/v2.0.39.3/xtream-library-fast-sync-2.0.39.3.zip",
+        "checksum": "ab6651e08a301312865847f93ee53924",
+        "timestamp": "2026-12-15T14:40:56Z"
+      },
+      {
         "version": "2.0.39.2",
         "changelog": "Much faster library scans: posters load when they are shown instead of during the scan. After updating, run the plugin sync once before scanning again, and untick the metadata downloaders and image fetchers in your library settings.",
         "targetAbi": "12.0.0.0",

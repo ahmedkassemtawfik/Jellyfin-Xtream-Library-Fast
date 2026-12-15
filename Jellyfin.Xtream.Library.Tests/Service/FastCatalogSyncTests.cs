@@ -401,6 +401,21 @@ public class FastCatalogSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task Only_category_folders_are_taken_for_plain_folders()
+    {
+        _series[5].Add(Show(20, "Show"));
+        await SyncAsync();
+        bool IsCategory(params string[] parts) => CategoryFolderResolver.IsCategoryFolder(At(parts), [_provider]);
+
+        IsCategory("Series", "Drama").Should().BeTrue();
+        IsCategory("Series", "Drama", "Show").Should().BeFalse();
+        IsCategory("Series").Should().BeFalse();
+        IsCategory("Movies", "Kids").Should().BeFalse();
+        _provider.FastSync = false;
+        IsCategory("Series", "Drama").Should().BeFalse("the classic sync names its own folders");
+    }
+
+    [Fact]
     public async Task Only_a_series_nobody_opened_loses_its_watched_tick()
     {
         _series[5].Add(Show(20, "Opened"));
