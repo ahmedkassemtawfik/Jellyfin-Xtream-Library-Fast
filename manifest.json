@@ -1,7 +1,7 @@
 [
   {
     "guid": "63ba5fcd-c8ce-421a-83e8-ba0b11030d53",
-    "name": "Xtream Library (Fast Sync)",
+    "name": "Xtream Library",
     "overview": "Xtream Library with fast sync for very large catalogs",
     "description": "Modified version of firestaerter3/Jellyfin-Xtream-Library. Publishes movies and series from the category lists, one folder per category, and loads the episodes of a series when it is opened.",
     "owner": "ahmedkassemtawfik",
