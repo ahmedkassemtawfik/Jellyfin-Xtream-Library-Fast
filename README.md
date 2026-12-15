@@ -4,6 +4,9 @@
 
 # Jellyfin Xtream Library
 
+> **This is a modified version** of [firestaerter3/Jellyfin-Xtream-Library](https://github.com/firestaerter3/Jellyfin-Xtream-Library)
+> with [Fast Sync](#fast-sync-for-large-libraries-optional) for very large catalogs. It needs Jellyfin 12.
+
 A Jellyfin plugin that syncs Xtream VOD, Series, and Live TV content to native Jellyfin libraries. STRM-based movies and series with universal client compatibility, plus a native Live TV tuner with full EPG support.
 
 ## Features
@@ -31,6 +34,7 @@ A Jellyfin plugin that syncs Xtream VOD, Series, and Live TV content to native J
 - **Category Filtering**: Select specific VOD, Series, and Live TV categories to sync
 - **Per-Item Selection**: Expand any Movie or Series category (Single folder mode) to enable or disable individual titles, the same way Live TV lets you pick individual channels
 - **Shift+Click Selection**: Quickly select ranges of categories
+- **Fast Sync**: Publish very large catalogs from the category lists alone, one folder per category, and load a series' episodes when it is opened
 - **Incremental Sync**: Only fetches changed content after the first full sync (delta-based with checksums)
 - **Parallel Sync**: Configurable parallelism (1-20 concurrent requests)
 - **Category Batching**: Process categories in configurable batch sizes to control memory usage
@@ -90,14 +94,16 @@ Add the plugin repository to Jellyfin:
 1. Open **Dashboard → Plugins → Repositories**
 2. Click `+` to add a repository
 3. **Name:** `Xtream Plugins`
-4. **URL:** `https://firestaerter3.github.io/jellyfin-plugin-repo/manifest.json`
+4. **URL:** `https://raw.githubusercontent.com/ahmedkassemtawfik/Jellyfin-Xtream-Library-Fast/main/manifest.json`
 5. Click **Save**
 
-Then install "Xtream Library" from the plugin catalog (under General category).
+Then install "Xtream Library (Fast Sync)" from the plugin catalog (under General category) and restart Jellyfin.
+If the original plugin's repository is in the list, remove it: both use the same plugin id, so a newer original
+would replace this version.
 
 ### Manual Installation
 
-1. Download the latest release from [GitHub Releases](https://github.com/firestaerter3/Jellyfin-Xtream-Library/releases)
+1. Download the latest release from [GitHub Releases](https://github.com/ahmedkassemtawfik/Jellyfin-Xtream-Library-Fast/releases)
 2. Copy to your Jellyfin plugins folder:
    - Docker: `/config/plugins/Xtream Library/`
    - Linux: `~/.local/share/jellyfin/plugins/Xtream Library/`
@@ -144,6 +150,31 @@ To organize content into subfolders:
 3. Check the categories to include in that folder
 4. Repeat for additional folders
 5. Categories not assigned to any folder sync to the root
+
+### Fast Sync for Large Libraries (Optional)
+
+The classic sync asks the provider about every title, which takes hours for tens of thousands of them.
+Fast sync makes one request per category and none per title.
+
+1. Set **Library Path** to a new, empty folder. Fast sync does not run on a path the classic sync has
+   written to, or on one shared with another provider.
+2. Tick **Fast sync**. Leave **One folder per provider category** on and **Folder Mode** on "Single Folder".
+3. Pick a few categories first, save and run the sync.
+4. Add the category folders you want (e.g. `Movies/Action`, `Series/Drama`) as Jellyfin libraries. One
+   library can hold several of them. Do not add the `Series` folder itself: Jellyfin takes every folder
+   directly inside a Shows library for a series, so it would show the categories as series.
+
+What is different from the classic sync:
+
+- A series has no episodes until someone opens it. The page then waits for the provider, usually a few
+  seconds. Nothing is fetched in the background.
+- Until a series is opened, its episodes do not show in search or Next Up, and the **Unplayed** filter
+  leaves the series out. When the provider changes a series you opened before, it is loaded again the next
+  time you open it.
+- Titles come from the provider's lists. Metadata ID lookup, artwork download, media info, TMDB grouping,
+  language labels and Dispatcharr mode are not used. Jellyfin can still fetch metadata itself if the
+  library's metadata downloaders are on, which makes its scan much longer.
+- To go back to the classic sync, untick it and choose another library path.
 
 ### Movie Versions and Language Labels (Optional)
 
@@ -333,6 +364,8 @@ Trigger manually from **Dashboard → Scheduled Tasks**.
 4. Look for the content in failed items list
 
 ### Sync is slow
+
+For tens of thousands of titles, use [Fast Sync](#fast-sync-for-large-libraries-optional). Otherwise:
 
 1. Increase sync parallelism (default: 10)
 2. Enable "Smart Skip Existing" to skip unchanged content

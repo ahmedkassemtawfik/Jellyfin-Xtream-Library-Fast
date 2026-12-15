@@ -340,9 +340,19 @@ public class XtreamClient(HttpClient client, ILogger<XtreamClient> logger) : IXt
 
                 logger.LogWarning("HTTP {StatusCode} for URL: {Url}. Retry {Retry}/{MaxRetries} after {Delay}ms", (int?)ex.StatusCode, StreamUrlRedactor.Redact(uri), retryCount + 1, MaxRetries, currentDelay);
 
-                // Every request to this host waits out the backoff, not only this one; the retry
-                // below takes its turn after it like everything else.
-                RequestGate.Pause(uri, currentDelay);
+                if (ex.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    // Every request to this host waits out the backoff, not only this one; the
+                    // retry below takes its turn after it like everything else.
+                    RequestGate.Pause(uri, currentDelay);
+                }
+                else
+                {
+                    // A server error is about this one request. Holding the others back let a
+                    // few hundred broken titles stall a large sync for most of an hour.
+                    await Task.Delay(currentDelay, cancellationToken).ConfigureAwait(false);
+                }
+
                 retryCount++;
                 currentDelay = Math.Min(currentDelay * 2, MaxRetryDelayMs); // Exponential backoff, capped
             }
@@ -366,7 +376,8 @@ public class XtreamClient(HttpClient client, ILogger<XtreamClient> logger) : IXt
                     MaxRetries,
                     currentDelay);
 
-                RequestGate.Pause(uri, currentDelay);
+                // An empty category or title, so only this request waits (see above).
+                await Task.Delay(currentDelay, cancellationToken).ConfigureAwait(false);
                 retryCount++;
                 currentDelay = Math.Min(currentDelay * 2, MaxRetryDelayMs); // Exponential backoff, capped
             }

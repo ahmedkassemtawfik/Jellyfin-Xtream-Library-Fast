@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "63ba5fcd-c8ce-421a-83e8-ba0b11030d53",
+    "name": "Xtream Library (Fast Sync)",
+    "overview": "Xtream Library with fast sync for very large catalogs",
+    "description": "Modified version of firestaerter3/Jellyfin-Xtream-Library. Publishes movies and series from the category lists, one folder per category, and loads the episodes of a series when it is opened.",
+    "owner": "ahmedkassemtawfik",
+    "category": "General",
+    "versions": [
+      {
+        "version": "2.0.39.1",
+        "changelog": "Adds fast sync: one folder per category, and episodes load when a series is opened. Use a new, empty library path.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/ahmedkassemtawfik/Jellyfin-Xtream-Library-Fast/releases/download/v2.0.39.1/xtream-library-fast-sync-2.0.39.1.zip",
+        "checksum": "7da1c90643fb95d0d568715f0d159df0",
+        "timestamp": "2026-12-15T15:00:00Z"
+      }
+    ]
+  }
+]

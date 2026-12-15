@@ -551,6 +551,38 @@
                             </div>
                             <div class="checkboxContainer checkboxContainer-withDescription">
                                 <label class="emby-checkbox-label">
+                                    <input is="emby-checkbox" type="checkbox" id="chkFastSync" name="FastSync" />
+                                    <span>Fast sync (for large libraries)</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription">
+                                    Adds every movie and series from the provider's category lists, without a request per title.
+                                    A series gets its episodes when you open it, so the first time takes a few seconds.
+                                    Until then its episodes do not show in search or Next Up, and new episodes appear when you
+                                    open the series again. Apps that keep their own copy of the library may need a refresh.<br/><br/>
+                                    <strong>Use a new, empty library path.</strong> Fast sync does not run on a path that holds
+                                    movies or series from the classic sync. It does not use metadata ID lookup, artwork download,
+                                    Proactive Media Info, TMDB grouping, language labels or Dispatcharr mode.
+                                </div>
+                            </div>
+                            <div id="fastSyncSettings" style="display: none;">
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input is="emby-checkbox" type="checkbox" id="chkFastSyncCategoryFolders" name="FastSyncCategoryFolders" />
+                                        <span>One folder per provider category</span>
+                                    </label>
+                                    <div class="fieldDescription checkboxFieldDescription">
+                                        Sorts titles into folders such as <code>Movies/Action</code>, so each category can be a
+                                        Jellyfin library of its own. A title the provider lists in several categories goes into the
+                                        first one. Leave Folder Mode on Single Folder for this; with Multiple Folders your own
+                                        folders are used instead. Changing it later moves the titles, and Jellyfin then sees them as new.<br/><br/>
+                                        <strong>Add the category folders to your Shows library, not the Series folder itself.</strong>
+                                        Jellyfin takes every folder directly inside a Shows library for a series. One library can hold
+                                        several category folders. For movies, either way works.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
                                     <input is="emby-checkbox" type="checkbox" id="chkCleanupOrphans" name="CleanupOrphans" />
                                     <span>Cleanup Orphaned Files</span>
                                 </label>

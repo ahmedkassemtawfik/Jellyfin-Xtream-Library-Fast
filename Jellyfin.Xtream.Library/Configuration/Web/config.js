@@ -66,6 +66,8 @@ var XtreamLibraryConfig = (function () {
             Password: '',
             UserAgent: '',
             LibraryPath: index === 0 ? '/config/xtream-library' : '/config/xtream-library-' + (index + 1),
+            FastSync: false,
+            FastSyncCategoryFolders: true,
             SyncMovies: true,
             SyncSeries: true,
             SelectedVodCategoryIds: [],
@@ -169,6 +171,9 @@ var XtreamLibraryConfig = (function () {
         document.getElementById('txtPassword').value = p.Password || '';
         document.getElementById('txtUserAgent').value = p.UserAgent || '';
         document.getElementById('txtLibraryPath').value = p.LibraryPath || '/config/xtream-library';
+        document.getElementById('chkFastSync').checked = p.FastSync === true;
+        document.getElementById('chkFastSyncCategoryFolders').checked = p.FastSyncCategoryFolders !== false;
+        this.updateFastSyncVisibility();
         document.getElementById('chkSyncMovies').checked = p.SyncMovies !== false;
         document.getElementById('chkSyncSeries').checked = p.SyncSeries !== false;
         document.getElementById('chkCleanupOrphans').checked = p.CleanupOrphans !== false;
@@ -260,6 +265,8 @@ var XtreamLibraryConfig = (function () {
         p.Password = document.getElementById('txtPassword').value.trim();
         p.UserAgent = document.getElementById('txtUserAgent').value.trim();
         p.LibraryPath = document.getElementById('txtLibraryPath').value.trim();
+        p.FastSync = document.getElementById('chkFastSync').checked;
+        p.FastSyncCategoryFolders = document.getElementById('chkFastSyncCategoryFolders').checked;
         p.SyncMovies = document.getElementById('chkSyncMovies').checked;
         p.SyncSeries = document.getElementById('chkSyncSeries').checked;
         p.CleanupOrphans = document.getElementById('chkCleanupOrphans').checked;
@@ -702,6 +709,12 @@ var XtreamLibraryConfig = (function () {
                 });
             }
         });
+    },
+
+    // The folder setting only means something while fast sync is on.
+    updateFastSyncVisibility: function () {
+        document.getElementById('fastSyncSettings').style.display =
+            document.getElementById('chkFastSync').checked ? 'block' : 'none';
     },
 
     // Update visibility based on folder mode.
@@ -3085,6 +3098,13 @@ function initXtreamLibraryConfig() {
         btnGoToProvider.addEventListener('click', function (e) {
             e.preventDefault();
             XtreamLibraryConfig.switchTab('provider');
+        });
+    }
+
+    var chkFastSync = document.getElementById('chkFastSync');
+    if (chkFastSync) {
+        chkFastSync.addEventListener('change', function () {
+            XtreamLibraryConfig.updateFastSyncVisibility();
         });
     }
 

@@ -31,6 +31,8 @@ function fixture() {
         Password: 'pass' + n,
         UserAgent: 'Agent/' + n,
         LibraryPath: '/media/lib' + n,
+        FastSync: true,
+        FastSyncCategoryFolders: false,
         SyncMovies: false,
         SyncSeries: false,
         SelectedVodCategoryIds: [n * 10 + 1, n * 10 + 2],

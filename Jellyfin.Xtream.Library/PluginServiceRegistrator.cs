@@ -13,6 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using Jellyfin.Xtream.Library.Api;
 using Jellyfin.Xtream.Library.Client;
 using Jellyfin.Xtream.Library.Service;
 using Jellyfin.Xtream.Library.Tasks;
@@ -21,6 +22,7 @@ using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Controller.Plugins;
 using MediaBrowser.Model.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -40,6 +42,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IMetadataLookupService, MetadataLookupService>();
         serviceCollection.AddSingleton<SnapshotService>();
         serviceCollection.AddSingleton<StrmSyncService>();
+        serviceCollection.AddSingleton<SeriesEpisodeLoader>();
+        serviceCollection.AddSingleton<OpenSeriesFilter>();
+        serviceCollection.Configure<MvcOptions>(options => options.Filters.AddService<OpenSeriesFilter>());
         serviceCollection.AddSingleton<LiveTvService>();
         serviceCollection.AddSingleton<ITunerHost, XtreamTunerHost>();
         serviceCollection.AddSingleton<CatchupEpgCache>();

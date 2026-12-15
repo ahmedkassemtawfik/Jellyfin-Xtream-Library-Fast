@@ -206,6 +206,7 @@ public static class NfoWriter
     /// <param name="rating">Optional rating (0-10 scale).</param>
     /// <param name="dateAdded">Optional date the episode was added on the provider's catalog.</param>
     /// <param name="thumbUrl">Optional remote URL to the episode screenshot. Referenced directly, never downloaded.</param>
+    /// <param name="title">Optional episode title.</param>
     /// <returns>True if NFO was written, false if no media info or other usable metadata was available.</returns>
     public static async Task<bool> WriteEpisodeNfoAsync(
         string nfoPath,
@@ -217,9 +218,10 @@ public static class NfoWriter
         string? premiered = null,
         decimal? rating = null,
         DateTime? dateAdded = null,
-        string? thumbUrl = null)
+        string? thumbUrl = null,
+        string? title = null)
     {
-        bool hasExtendedMetadata = HasUsableExtendedMetadata(plot, null, null, null, null, null, premiered, null, dateAdded) ||
+        bool hasExtendedMetadata = !string.IsNullOrWhiteSpace(title) || HasUsableExtendedMetadata(plot, null, null, null, null, null, premiered, null, dateAdded) ||
             IsUsableRating(rating) || !string.IsNullOrWhiteSpace(thumbUrl);
 
         if (!HasUsableData(video, audio) && !hasExtendedMetadata)
@@ -230,6 +232,10 @@ public static class NfoWriter
         var sb = new StringBuilder();
         sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
         sb.AppendLine("<episodedetails>");
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            sb.Append("  <title>").Append(EscapeXml(title)).AppendLine("</title>");
+        }
 
         AppendPlot(sb, plot);
         AppendRating(sb, rating);

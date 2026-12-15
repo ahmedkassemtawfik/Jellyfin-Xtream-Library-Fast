@@ -80,6 +80,19 @@ public class ProviderConfig
         }
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the catalogue is published from the category lists
+    /// alone, without a request per title. Series get their episodes when someone opens them.
+    /// Needs a library path of its own that holds nothing from the classic sync.
+    /// </summary>
+    public bool FastSync { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether fast sync gives every provider category a folder of
+    /// its own. Has no effect in Multiple folder mode, where the mappings name the folders.
+    /// </summary>
+    public bool FastSyncCategoryFolders { get; set; } = true;
+
     // =====================
     // Content
     // =====================

@@ -139,6 +139,12 @@ public partial class StrmSyncService
         OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 
     /// <summary>
+    /// Gets <see cref="PathClaimComparer"/> as a comparison, for path prefixes.
+    /// </summary>
+    internal static StringComparison PathClaimComparison =>
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+    /// <summary>
     /// Gets the result of the last sync operation.
     /// </summary>
     public SyncResult? LastSyncResult { get; private set; }
@@ -441,7 +447,7 @@ public partial class StrmSyncService
             }
 
             // Trigger library scan if enabled (off by default - file monitor handles changes automatically)
-            if (config.TriggerLibraryScan && (globalResult.MoviesCreated > 0 || globalResult.MoviesUpdated > 0 || globalResult.EpisodesCreated > 0 || globalResult.EpisodesUpdated > 0 || globalResult.FilesDeleted > 0))
+            if (config.TriggerLibraryScan && (globalResult.MoviesCreated > 0 || globalResult.SeriesCreated > 0 || globalResult.MoviesUpdated > 0 || globalResult.EpisodesCreated > 0 || globalResult.EpisodesUpdated > 0 || globalResult.FilesDeleted > 0))
             {
                 _logger.LogWarning("Triggering full Jellyfin library scan ({Movies} movies, {Episodes} episodes created, {MoviesUpdated} movies, {EpisodesUpdated} episodes updated, {Deleted} deleted). This may use significant memory with large libraries. Consider disabling this option and relying on Jellyfin's file monitor instead.", globalResult.MoviesCreated, globalResult.EpisodesCreated, globalResult.MoviesUpdated, globalResult.EpisodesUpdated, globalResult.FilesDeleted);
                 await TriggerLibraryScanAsync().ConfigureAwait(false);
@@ -585,6 +591,18 @@ public partial class StrmSyncService
         _client.MaxRetries = provider.MaxRetries;
         _client.RetryDelayMs = provider.RetryDelayMs;
         _client.Timeout = TimeSpan.FromSeconds(provider.TimeoutSeconds);
+
+        if (provider.FastSync)
+        {
+            if (provider.EnableDispatcharrMode)
+            {
+                _logger.LogWarning("Fast sync does not support Dispatcharr mode; {Provider} is published with its Xtream URLs", provider.Name);
+            }
+
+            CurrentProgress.Phase = "Fast sync";
+            bool sharesPath = SharingProviders(Plugin.Instance.Configuration.Providers, provider).Any(other => !ReferenceEquals(other, provider));
+            return await new FastCatalogSync(_client, CurrentProgress, _logger).RunAsync(provider, sharesPath, cancellationToken).ConfigureAwait(false);
+        }
 
         // Snapshot directory isolation. Shared with the regroup action, which has to find the
         // same snapshot this sync wrote.
